@@ -1,96 +1,103 @@
+# MEPhI Testing — UI Autotests (Web + Mobile)
+
+Экзаменационный проект по дисциплине **«Тестирование приложений»**.
+
+В проекте реализованы:
+- **Web UI** автотесты для сайта: https://the-internet.herokuapp.com/
+- **Mobile UI** автотесты для Android-приложения **Wikipedia** (org.wikipedia) через Appium
 
 ---
 
-# MEPhI UI Testing Final Project
+## Стек
 
-Экзаменационная работа по дисциплине **«Тестирование приложений»**.
-Проект демонстрирует разработку автоматизированных UI-тестов для веб-приложения с использованием Selenium WebDriver и TestNG.
-
----
-
-## Цель проекта
-
-Разработать набор автоматизированных тестов пользовательского интерфейса, покрывающих ключевые сценарии работы веб-сайта и демонстрирующих навыки организации тестового проекта.
-
----
-
-## Используемый стек
-
-* Java 17
-* Maven
-* Selenium WebDriver 4
-* TestNG
-* WebDriverManager
-
----
-
-## Объект тестирования (Web)
-
-Сайт:
-[https://the-internet.herokuapp.com/](https://the-internet.herokuapp.com/)
-
----
-
-## Реализованные сценарии
-
-1. Проверка загрузки главной страницы.
-2. Переход в раздел **Checkboxes** и проверка изменения состояния чекбоксов.
-3. Работа с выпадающим списком (**Dropdown**).
-4. Проверка динамической загрузки контента (**Dynamic Loading**).
-5. Работа с **JavaScript Alerts** (accept / dismiss).
-6. Параметризованный тест поля ввода (DataProvider).
-7. Проверка страниц со статус-кодами (200 и 404).
-
-При реализации использованы:
-
-* явные ожидания,
-* базовый подход Page Object,
-* параметризация тестов через TestNG DataProvider.
+- Java 17
+- Maven
+- TestNG
+- Selenium WebDriver + WebDriverManager
+- Appium Java Client (UiAutomator2)
 
 ---
 
 ## Структура проекта
 
-```
-src/test/java/
-pom.xml
-.gitignore
-README.md
-```
+- `com.tk.exam.web.pages` — Page Objects для web
+- `com.tk.exam.web.tests` — web-тесты
+- `com.tk.exam.mobile.pages` — Page Objects для mobile
+- `com.tk.exam.mobile.tests` — mobile-тесты
+- `com.tk.exam.core` / `com.tk.exam.web.core` / `com.tk.exam.mobile.core` — фабрики драйверов, ожидания, base-тесты
+- `src/test/resources/config.properties` — параметры запуска
+
+---
+
+## Реализованные сценарии
+
+### Web (The Internet)
+- Smoke: загрузка главной страницы и навигация
+- Формы: Checkboxes (изменение состояния), Dropdown (выбор значения)
+- Динамика: Dynamic Loading (ожидание появления элемента)
+- Диалоги: JavaScript Alerts (accept/dismiss + проверка результата)
+- DataProvider: Inputs (несколько наборов данных)
+- Страницы: Status Codes 200 и 404
+
+### Mobile (Wikipedia)
+- Поиск статьи и открытие результата + проверка заголовка
+- Проверка наличия результатов поиска по “Java”
+- Открытие статьи и несколько свайпов (проверка стабильности скролла)
 
 ---
 
 ## Требования к окружению
 
-* JDK 17
-* Maven 3.8+
-* Google Chrome (актуальная версия)
-* Интернет-соединение
+### Для Web
+- JDK 17
+- Maven 3.8+
+- Chrome или Firefox
+
+### Для Mobile
+- Android Studio + Android Emulator (или реальное устройство)
+- Установленное приложение Wikipedia (org.wikipedia)
+- Appium Server (Appium 2)
 
 ---
 
-## Инструкция по запуску
+## Запуск
 
-Запуск всех тестов:
-
+### 1) Web-тесты
+Запуск только web:
+```bash
+mvn -q test -Dtestng.dtd.http=true -Dsurefire.suiteXmlFiles=src/test/resources/testng-web.xml
 ```
-mvn clean test
+
+Headless режим:
+```bash
+mvn -q test -Dtestng.dtd.http=true -Dsurefire.suiteXmlFiles=src/test/resources/testng-web.xml -Dweb.headless=true
+```
+
+### 2) Mobile-тесты (Wikipedia)
+
+1) Запустить Android Emulator (Android Studio)  
+2) Установить Wikipedia (через Play Market или APK)  
+3) Запустить Appium Server локально на `http://127.0.0.1:4723`  
+4) Запуск mobile suite:
+```bash
+mvn -q test -Dtestng.dtd.http=true -Dsurefire.suiteXmlFiles=src/test/resources/testng-mobile.xml
 ```
 
 ---
 
-## Результат
+## Конфигурация
 
-Проект демонстрирует навыки:
+Параметры находятся в `src/test/resources/config.properties`.
 
-* проектирования UI-тестов,
-* использования Selenium WebDriver и TestNG,
-* организации Maven-проекта,
-* структурирования тестового кода.
+Любой параметр можно переопределить через `-D`:
+- `-Dweb.headless=true`
+- `-Dmobile.platformVersion=14`
+- `-Dmobile.deviceName="Pixel 7 API 34"`
+- `-Dmobile.serverUrl=http://127.0.0.1:4723`
 
 ---
 
+## Примечания
 
-
-
-
+- На первом запуске Wikipedia может показать onboarding — в тестах есть попытка его пропустить.
+- Если у вас другая версия Wikipedia и изменились локаторы, корректируйте их в `com.tk.exam.mobile.pages.*`.
