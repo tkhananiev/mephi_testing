@@ -8,8 +8,14 @@ import java.util.Properties;
 
 /**
  * Loads src/test/resources/config.properties by default.
- * Override file: -Dconfig.file=/path/to/config.properties
- * Override any key: -Dweb.headless=true etc.
+ *
+ * Override file:
+ *   -Dconfig.file=/absolute/path/to/config.properties
+ *
+ * Override any key:
+ *   -Dweb.headless=true
+ *   -Dweb.baseUrl=https://the-internet.herokuapp.com
+ *   -Dappium.serverUrl=http://127.0.0.1:4723
  */
 public final class Config {
     private static final Properties PROPS = new Properties();
@@ -33,14 +39,32 @@ public final class Config {
     }
 
     private static InputStream openStream(String overridePath) throws IOException {
+        // 1) Explicit override file
         if (overridePath != null && !overridePath.isBlank()) {
-            return Files.newInputStream(Path.of(overridePath));
+            Path p = Path.of(overridePath);
+            if (!Files.exists(p)) {
+                throw new IllegalStateException("config.file points to missing file: " + p.toAbsolutePath());
+            }
+            return Files.newInputStream(p);
         }
-        return Config.class.getClassLoader().getResourceAsStream("config.properties");
+
+        // 2) Classpath (works in Maven/CI; sometimes IntelliJ/TestNG needs context classloader)
+        ClassLoader cl = Thread.currentThread().getContextClassLoader();
+        InputStream in = (cl != null) ? cl.getResourceAsStream("config.properties") : null;
+        if (in != null) return in;
+
+        // 3) Fallback: direct path in project (covers rare IDE classpath glitches)
+        Path fallback = Path.of("src", "test", "resources", "config.properties");
+        if (Files.exists(fallback)) {
+            return Files.newInputStream(fallback);
+        }
+
+        return null;
     }
 
     public static String get(String key) {
         loadOnce();
+
         String sys = System.getProperty(key);
         if (sys != null) return sys.trim();
 
@@ -51,6 +75,7 @@ public final class Config {
 
     public static String getOptional(String key, String def) {
         loadOnce();
+
         String sys = System.getProperty(key);
         if (sys != null) return sys.trim();
 
